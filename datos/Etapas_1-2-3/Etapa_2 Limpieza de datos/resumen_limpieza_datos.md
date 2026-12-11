@@ -3,9 +3,9 @@
 
 ---
 
-## 1. Problemas Detectados y Respuestas
+## 1. Problemas Detectados y Soluciones
 
-A continuación se detallan los problemas e inquietudes identificados durante la revisión de la base de datos, junto con su explicación y solución aplicada:
+Durante la revisión inicial de la base de datos aparecieron varios problemas y dudas clave. Aquí queda el resumen de cada hallazgo y cómo lo resolvimos:
 
 ---
 
@@ -39,16 +39,16 @@ A continuación se detallan los problemas e inquietudes identificados durante la
 ---
 
 ### Problema 5: Detección de duplicados revisando todas las columnas
-* **Situación observada:** No se debía evaluar solo una o dos columnas para buscar duplicados, sino comparar todas las columnas de la fila para tener total seguridad.
-* **Explicación y respuesta:** Si se incluye la columna `_id` (código de base de datos generado al azar al guardar), no se detecta ningún duplicado. Pero al comparar **todas las 11 columnas de datos reales del negocio**, se descubrieron copias exactas.
-* **Solución:** Se compararon las 11 columnas de contenido (`fecha`, `factura`, `no_parte`, `producto`, `unidad_negocio`, `tipo_compra`, `cantidad`, `precio_venta`, `costo_venta`, `source_row_id`, `replica_id`) y se eliminaron las **2.986 filas repetidas**, dejando un millón de ventas legítimas únicas.
+* **Situación observada:** Si comparábamos solo una o dos columnas podíamos borrar ventas legítimas parecidas; hacía falta evaluar la fila completa para eliminar duplicados con seguridad.
+* **Explicación:** Al incluir `_id` (un código aleatorio generado al guardar el registro) no aparece ningún duplicado, pero al comparar **las 11 columnas reales del negocio** sí saltan copias técnicas exactas.
+* **Solución:** Comparamos las 11 columnas de contenido (`fecha`, `factura`, `no_parte`, `producto`, `unidad_negocio`, `tipo_compra`, `cantidad`, `precio_venta`, `costo_venta`, `source_row_id`, `replica_id`) y eliminamos **2.986 filas repetidas**, dejando exactamente un millón de ventas únicas.
 
 ---
 
-### Problema 6: ¿Se puede saber con exactitud cuál es el dato original de la base?
-* **Situación observada:** Se requería un archivo con solo los datos originales sin las réplicas multiplicadas, y aclarar si es posible saber con exactitud cuál fila fue la original.
-* **Explicación y respuesta:** **No se puede saber con 100% de certeza matemática.** La base base tenía originalmente 103.489 transacciones maestras (`source_row_id`), pero un generador automático las multiplicó por 10 para inflar el dataset a 1 millón. En ese proceso, el generador cambió levemente fechas (mayo vs abril) y cantidades (6 vs 8) sin dejar una columna de auditoría que indique cuál fue la "semilla".
-* **Solución:** Se aplicó el estándar de ingeniería de datos conservando la réplica más temprana (`replica_id` menor) y se generó el archivo limpio y liviano `ventas_originales_fuente.csv` (103.489 filas).
+### Problema 6: Cómo separar las transacciones maestras de las réplicas
+* **Situación observada:** Al depurar el archivo inflado a un millón de filas, surgió la duda de si era posible identificar con 100% de certeza cuál era la fila original de cada venta replicada.
+* **Explicación:** **No se puede saber con 100% de certeza matemática.** La base tenía originalmente 103.489 transacciones maestras (`source_row_id`), pero un generador automático las multiplicó ~10x para llevar el dataset a 1 millón, variando levemente fechas (mayo vs. abril) y cantidades (6 vs. 8) sin dejar una columna que marque cuál fue la fila semilla.
+* **Solución:** Conservamos la réplica más temprana de cada transacción (`replica_id` menor) y generamos el archivo limpio y liviano `ventas_originales_fuente.csv` (103.489 filas).
 
 ---
 
@@ -95,7 +95,7 @@ Se generaron dos archivos CSV listos para las siguientes etapas del proyecto:
 
 ## 3. Anexo: Auditoría Completa de Errores y Anomalías Encontradas
 
-A continuación se presenta el registro de todas las anomalías detectadas en el millón de filas original y la corrección aplicada:
+Resumen de todas las anomalías encontradas en el millón de filas original y cómo se corrigió cada una:
 
 | # | Anomalía o Error en el Archivo Original | Filas Afectadas | Corrección Aplicada |
 | :-: | :--- | :---: | :--- |

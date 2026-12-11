@@ -6,6 +6,10 @@ Esta guía describe todas las páginas, filtros, tarjetas KPI, gráficos y tabla
 > - **Abrir:** abre [CajaClara.pbip](CajaClara.pbip) en Power BI Desktop *(al compartir esta carpeta por Google Drive, asegúrate de mantener juntas las subcarpetas `CajaClara.Report/` y `CajaClara.SemanticModel/`)*.  
 > - **Actualizar datos:** haz clic en **Inicio → Actualizar** (requiere acceso de solo lectura `cajaclara_lectura_bi` a la base Neon PostgreSQL).  
 > - **Moneda y período:** todos los montos están expresados en **pesos chilenos (`$`)**. El histórico completo de ventas y gastos cubre **`2010–2020`**; los años **`2021–2022`** contienen únicamente una muestra parcial de ventas frente a gastos completos (por eso existe el filtro **`Período de datos`**).
+> - **Exportar imágenes en máxima calidad (sin pixelarse al hacer zoom):**
+>   1. En Power BI Desktop, haz clic fuera de cualquier gráfico para que no aparezcan bordes ni íconos flotantes.
+>   2. Ve a **`Archivo` → `Exportar` → `Exportar a PDF`**. Esto genera páginas **100% vectoriales** (nitidez infinita al hacer zoom y sin íconos de interfaz).
+>   3. Si necesitas un solo gráfico para Word o PowerPoint, pasa el cursor sobre el visual → **`Copiar` → `Copiar objeto visual como imagen`**.
 
 ---
 
@@ -16,7 +20,7 @@ Esta guía describe todas las páginas, filtros, tarjetas KPI, gráficos y tabla
 | **1. Resumen y Sustentabilidad** | Rentabilidad global, margen por categoría y cobertura de gastos | Modelo tabular (`_Medidas`, `Calendario`, `producto`, `venta`) + `vw_sustentabilidad_negocio` | 12 |
 | **2. Flujo de Caja** | Vista unificada anual, mensual y estacional del flujo de caja real vs. facturación | Modelo tabular (`Calendario`, `_Medidas`, `Selector Grafico`) | 14 |
 | **3. Ranking de Productos** | Identificar productos *Estrella*, *Nicho rentable*, *Baja venta* y candidatos a reajuste | Vista SQL `vw_ranking_productos` | 7 |
-| **4. Cobranza y Alertas** | Controlar morosidad, deuda por cliente y facturas vencidas / próximas a vencer | `_Medidas`, `cuenta_por_cobrar`, `cliente`, `vw_indicador_morosidad`, `vw_cuentas_por_cobrar_cliente` | 13 |
+| **4. Cobranza y Alertas** | Controlar morosidad, priorizar por urgencia, Top 10 deudores y gestión de cobranza escalable | `_Medidas`, `cuenta_por_cobrar` (`Tramo Cobranza`), `cliente`, `vw_indicador_morosidad`, `vw_cuentas_por_cobrar_cliente` | 14 |
 
 ---
 
@@ -29,7 +33,7 @@ Responde: **¿Es rentable el negocio, qué categorías aportan más margen y cu�
 2. **Segmentador `Período de datos`** (`Calendario[Cobertura]`):
    - **Preseleccionado por defecto en `2010–2020 (Datos completos)`** para evitar que la muestra parcial de `2021–2022` distorsione el margen o la utilidad neta.
    - Permite cambiar a `2021–2022 (Muestra parcial)` o seleccionar ambos para inspeccionar el total histórico.
-3. **Segmentador `Tipo de compra`** (`venta[tipo_compra]`): filtra entre ventas al contado (`Contado`) o fiadas/crédito (`Fiado` / según valor en BD).
+3. **Segmentador `Tipo de compra`** (`venta[tipo_compra]`): filtra entre ventas en tienda (`Física`) y canal digital (`En Línea`).
 
 ### Tarjetas KPI (Fila superior)
 4. **`Ventas Facturadas`**: suma total vendida (`cantidad × precio_venta`) bajo los filtros seleccionados.
@@ -43,13 +47,13 @@ Responde: **¿Es rentable el negocio, qué categorías aportan más margen y cu�
 10. **Barras horizontales — `Ventas Facturadas y Margen Bruto por Categoría`**:
     - Eje Y: `producto[categoria]` | Barras: `Ventas Facturadas` y `Margen Bruto`, ordenadas de mayor a menor venta.
     - *Cómo leerlo:* permite detectar categorías de alto volumen vs. categorías de mayor utilidad real (por ejemplo, comparar `Abarrotes` en facturación frente a `Belleza y maquillaje` en margen). Al hacer clic en una barra, filtra las tarjetas KPI.
-11. **Gráfico combinado — `Sustentabilidad Anual (2010–2020): Margen y Fiado vs. Gastos Insumo`**:
-    - Eje X: `Calendario[Año]` | Columnas (eje izquierdo): `Margen Bruto` y `Total Fiado Emitido` | Línea (eje secundario): `Gastos Insumo`.
+11. **Gráfico de columnas agrupadas — `Sustentabilidad Anual (2010–2020): Margen y Fiado vs. Gastos Insumo`**:
+    - Eje X: `Calendario[Año]` | Columnas: `Margen Bruto`, `Total Fiado Emitido` y `Gastos Insumo`.
     - **Filtro propio del visual:** siempre muestra `2010–2020 (Datos completos)` para mantener la comparabilidad anual limpia.
     - *Cómo leerlo:* muestra si el margen supera cómodamente los gastos fijos cada año y qué proporción de ese margen quedó otorgada como venta fiada.
-12. **Tabla — `Indicadores Anuales de Sustentabilidad (vw_sustentabilidad_negocio)`**:
-    - Columnas: `año`, `Datos del año` (etiqueta `completa` o `parcial` de la vista SQL), `ventas`, `margen_bruto`, `gastos_insumo`, `utilidad_neta_operativa`, `ratio_margen_sobre_gastos` y `fiado_sobre_margen_pct`, ordenada del año más reciente al más antiguo (`2022` → `2010`).
-    - *Nota:* al provenir de una vista agregada anual independiente de `Calendario`, muestra de forma transparente todos los años (`2010–2022`) para comparar los completos frente al recorte de `2021–2022`.
+12. **Tabla — `Indicadores Anuales de Sustentabilidad (2010–2020)`**:
+    - Columnas: `Año`, `Ventas`, `Margen Bruto`, `Gastos Insumo`, `Utilidad Neta`, `Cobertura Gastos (x)` y `Fiado / Margen %`, ordenada del año más reciente al más antiguo (`2020` → `2010`).
+    - **Filtro propio del visual:** `cobertura = 'completa'` (`2010–2020`), garantizando coherencia directa con las tarjetas KPI superiores sin el ruido visual de la muestra parcial `2021–2022`.
 
 ---
 
@@ -101,8 +105,8 @@ Responde: **¿Qué productos impulsan la ganancia (*Estrella*), cuáles conviene
     - Columnas: `clasificacion_desempeno`, `unidades_vendidas`, `ventas` y `margen`, ordenada de mayor a menor margen total.
     - *Cómo leerlo:* cuantifica cuánto volumen y ganancia concentra cada cuadrante; al seleccionar una fila filtra la dispersión y la tabla de detalle.
 7. **Tabla detalle — `Ranking Detallado de Productos (Estrellas y Reajuste)`**:
-    - Columnas: `rank_ventas`, `producto`, `categoria`, `clasificacion_desempeno`, `unidades_vendidas`, `ventas`, `margen`, `margen_pct` y `alerta_escala_etapa2`, ordenada por `rank_ventas` ascendente (`1, 2, 3...`).
-    - *Cómo leerlo:* sirve como lista operativa de consulta exacta por SKU y permite combinarla con el segmentador de `Clasificación` para revisar el Top 10 Estrella o productos a depurar.
+    - Columnas: `#` (`rank_ventas`), `Producto`, `Categoría`, `Cuadrante`, `Unidades`, `Ventas`, `Margen` y `Margen %`, ordenada por ranking de ventas ascendente (`1, 2, 3...`).
+    - *Cómo leerlo:* muestra todas las métricas de rentabilidad sin desplazamiento horizontal y permite combinarla con los segmentadores de `Clasificación` y `Alerta escala` para revisar el Top Estrella o productos a depurar.
 
 ---
 
@@ -111,34 +115,37 @@ Responde: **¿Qué productos impulsan la ganancia (*Estrella*), cuáles conviene
 Responde: **¿Cuánta plata está en la calle, qué porcentaje está vencido y a qué clientes hay que cobrar primero?**  
 *(Evaluada al corte operativo del dataset: `2022-09-01`.)*
 
-### Encabezado y Tarjetas KPI
+### Encabezado, Filtros Escalables y Tarjetas KPI
 1. **Título (`Caja Clara — Cobranza, Morosidad y Alertas Operativas`)**.
-2. **`Morosidad Activa %`**: porcentaje de la deuda abierta que ya superó su fecha de vencimiento (`Cartera Vencida Actual / Cartera Abierta Actual`).
-3. **`Cartera Abierta Actual`**: monto total pendiente de pago (`estado IN {"PENDIENTE", "VENCIDA"}`).
-4. **`Cartera Vencida Actual`**: monto total ya vencido (`estado = "VENCIDA"`).
-5. **`Cartera Por Vencer`**: monto aún dentro de plazo (`estado = "PENDIENTE"`).
-6. **`Cuentas Abiertas`**: número total de facturas por cobrar (`PENDIENTE` + `VENCIDA`).
-7. **`Cuentas Vencidas`**: número de facturas vencidas que requieren gestión urgente.
+2. **Segmentador `Estado de cuenta`** (`cuenta_por_cobrar[estado]`): filtrado exclusivamente a **`VENCIDA`** y **`PENDIENTE`** (excluye `PAGADA` para no ensuciar la gestión de cartera activa).
+3. **Segmentador `Urgencia / Tramo de atraso`** (`cuenta_por_cobrar[Tramo Cobranza]`): agrupa automáticamente la cartera activa en 5 niveles de prioridad (`1. Crítica (> 90 días)`, `2. Alta (31–90 días)`, `3. Reciente (1–30 días)`, `4. Por vencer (≤ 7 días)` y `5. Vigente (> 7 días)`), permitiendo reducir listas de cientos de deudores a los casos urgentes en un solo clic.
+4. **Segmentador `Buscar cliente deudor`** (`cliente[nombre]`):
+   - **Solo deudores activos:** filtrado por `_Medidas[Cuentas Abiertas] > 0`, ocultando automáticamente a los clientes al día y actualizándose en cascada según el `Estado` y `Tramo` seleccionados.
+   - **Buscador de texto integrado:** al desplegar la lista aparece una barra de búsqueda para escribir parte del nombre o apellido y encontrar coincidencias al instante.
+5. **`Morosidad Activa %`**: porcentaje de la deuda abierta que ya superó su fecha de vencimiento (`Cartera Vencida Actual / Cartera Abierta Actual`, reactivo a los filtros superiores).
+6. **`Cartera Abierta Actual`**: monto total exacto en pesos pendiente de pago (`estado IN {"PENDIENTE", "VENCIDA"}`, sin redondeo en miles).
+7. **`Cartera Vencida Actual`**: monto total exacto ya vencido (`estado = "VENCIDA"`).
+8. **`Cartera Por Vencer`**: monto exacto aún dentro de plazo (`estado = "PENDIENTE"`).
+9. **`Cuentas Abiertas`**: número total de facturas por cobrar (`PENDIENTE` + `VENCIDA`).
+10. **`Cuentas Vencidas`**: número de facturas vencidas que requieren gestión urgente.
 
 ### Gráficos y Tablas Operativas
-8. **Tabla — `Escenarios de Morosidad (vw_indicador_morosidad)`**:
-    - Muestra los 3 escenarios históricos de evaluación (`Corte Final Dataset (2022-09-01)`, `Cierre Cobertura Completa (2020-12-31)` e `Histórico Pagos con Atraso (2010–2022)`) con `cuentas_por_cobrar_abiertas`, `cuentas_vencidas`, `monto_por_cobrar`, `monto_vencido`, `morosidad_monto_pct` y `morosidad_cuentas_pct`.
+11. **Tabla — `Escenarios de Morosidad`**:
+    - Muestra los 3 escenarios históricos de evaluación (`Corte Final Dataset (2022-09-01)`, `Cierre Cobertura Completa (2020-12-31)` e `Histórico Pagos con Atraso (2010–2022)`).
     - *Cómo leerlo:* permite contextualizar la foto actual del corte frente al comportamiento histórico normal del negocio.
-9. **Barras horizontales — `Deuda Abierta vs. Vencida por Cliente`**:
-    - Eje Y: `vw_cuentas_por_cobrar_cliente[nombre]` | Barras: `monto_adeudado_actual` vs. `monto_vencido_actual`, ordenada de mayor a menor deuda abierta.
-    - **Filtro propio del visual:** `cuentas_abiertas > 0` (muestra solo deudores activos).
-    - *Cómo leerlo:* identifica de un vistazo quién concentra mayor riesgo monetario. Al hacer clic en un cliente, filtra las tarjetas y tablas inferiores.
-10. **Tabla — `Facturas en Alerta de Cobro (Vencidas y Pendientes)`**:
-    - Columnas: `id_factura`, `cliente[nombre]`, `cliente[contacto]`, `fecha_vencimiento`, `estado` y `monto`, ordenada ascendente por `fecha_vencimiento` (las más antiguas primero).
+12. **Barras horizontales — `Top 10 Deudores — Deuda Total vs. Vencida`**:
+    - Eje Y: `cliente[nombre]` | Barras: `Deuda Total (Top 10)` vs. `Deuda Vencida (Top 10)`, ordenadas de mayor a menor deuda abierta.
+    - **Diseño escalable (Top 10 dinámico en DAX):** incluso si el negocio crece a cientos o miles de deudores, el gráfico jamás se satura ni se encoge; muestra siempre los **10 mayores montos** del segmento filtrado (o al cliente específico buscado en `Buscar cliente deudor`). Al hacer clic en una barra, filtra las tarjetas y tablas inferiores.
+13. **Tabla — `Facturas en Alerta de Cobro (Vencidas y Pendientes)`**:
+    - Columnas: `Factura`, `Cliente`, `Contacto`, `Vencimiento` (formato corto `dd-MM-yyyy`), `Estado` y `Monto`, ordenada ascendente por fecha de vencimiento (las más antiguas primero).
     - **Filtro propio del visual:** `estado IN {'VENCIDA', 'PENDIENTE'}`.
     - *Cómo leerlo:* es la lista directa de cobranza factura por factura con el teléfono del cliente listo para llamar o escribir.
-11. **Tabla — `Prioridad de Cobranza por Cliente (cuentas abiertas > 0)`**:
-    - Columnas: `id_cliente`, `nombre`, `contacto`, `cuentas_abiertas`, `cuentas_vencidas`, `monto_adeudado_actual`, `monto_vencido_actual`, `proxima_fecha_cobro` y `max_dias_atraso_actual`, ordenada de mayor a menor `max_dias_atraso_actual`.
-    - **Filtro propio del visual:** `cuentas_abiertas > 0`.
-    - *Cómo leerlo:* ordena automáticamente a los clientes con deuda activa desde el atraso más crítico hasta los vencimientos próximos.
+14. **Tabla — `Prioridad de Cobranza por Cliente`**:
+    - Columnas: `Cliente`, `Contacto`, `Abiertas`, `Vencidas`, `Deuda Total`, `Deuda Vencida`, `Próx. Cobro` (`dd-MM-yyyy`) y `Días Atraso`, ordenada de mayor a menor atraso.
+    - **Sincronizada en cascada:** filtrada por `cuentas_abiertas > 0` y `_Medidas[Cuentas Abiertas] > 0` para reflejar en tiempo real los filtros de `Estado`, `Urgencia / Tramo` y `Buscar cliente deudor` (con desplazamiento vertical nativo para escalar a cientos de registros sin perder legibilidad).
 
 ---
 
 ## Resumen de Medidas DAX (`_Medidas`)
 
-Además de los KPIs visibles en las tarjetas, la tabla [_Medidas.tmdl](CajaClara.SemanticModel/definition/tables/_Medidas.tmdl) incluye 23 medidas reutilizables (todas formateadas sin sufijo `CLP`, en `$#,##0`, `#,##0`, `0.0%` o `0.00`), entre ellas `Costo Ventas`, `Unidades Vendidas`, `Facturas Emitidas`, `Cuentas Por Vencer`, `Clientes Con Deuda` y `Ratio Fiado sobre Margen %`, disponibles para futuras vistas o análisis exploratorios.
+Además de los KPIs visibles en las tarjetas, la tabla [_Medidas.tmdl](CajaClara.SemanticModel/definition/tables/_Medidas.tmdl) reúne las medidas DAX reutilizables del proyecto (formateadas en pesos chilenos sin decimales `$#,##0`, conteos `#,##0`, porcentajes `0.0%` o ratios `0.00`), entre ellas `Costo Ventas`, `Unidades Vendidas`, `Facturas Emitidas`, `Cuentas Por Vencer`, `Clientes Con Deuda`, `Ratio Fiado sobre Margen %` y las medidas dinámicas de `Top 10 Deudores`.

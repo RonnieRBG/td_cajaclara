@@ -1,15 +1,15 @@
 # Caja Clara — Etapa 6: Alertas y Visualización (Tareas 29, 30 y 31)
 
-Este directorio reúne los artefactos finales de la **Etapa 6** del proyecto, conectando la base relacional en Neon PostgreSQL con el backend Python/Django y el reporte ejecutivo en Power BI (`datos/CajaClara.pbip`).
+Este directorio reúne los entregables finales de la **Etapa 6** del proyecto, conectando la base relacional en Neon PostgreSQL con el backend Python/Django y el reporte ejecutivo en Power BI (`datos/Dashboard/CajaClara.pbip`).
 
 ---
 
 ## 1. Tarea 29 — Consulta y Vista SQL de Alertas de Cobro (`vw_alertas_cobro`)
 
 - **Scripts:**
-  - PostgreSQL / Neon: [alertas_cobro_postgresql.sql](file:///c:/Users/Asus/Documents/GitHub/td_cajaclara/datos/Etapas_4-5-6/Etapa_6_Alertas_y_Visualizacion/alertas_cobro_postgresql.sql)
-  - SQLite 3 (local): [alertas_cobro_sqlite.sql](file:///c:/Users/Asus/Documents/GitHub/td_cajaclara/datos/Etapas_4-5-6/Etapa_6_Alertas_y_Visualizacion/alertas_cobro_sqlite.sql)
-  - Validador y función Python reutilizable: [validar_alertas_etapa6.py](file:///c:/Users/Asus/Documents/GitHub/td_cajaclara/datos/Etapas_4-5-6/Etapa_6_Alertas_y_Visualizacion/validar_alertas_etapa6.py)
+  - PostgreSQL / Neon: [alertas_cobro_postgresql.sql](./alertas_cobro_postgresql.sql)
+  - SQLite 3 (local): [alertas_cobro_sqlite.sql](./alertas_cobro_sqlite.sql)
+  - Validador y función Python reutilizable: [validar_alertas_etapa6.py](./validar_alertas_etapa6.py)
 
 ### Lógica implementada
 Sobre las cuentas abiertas (`estado IN ('PENDIENTE', 'VENCIDA')` y `fecha_pago IS NULL`) al corte operativo del dataset (`2022-09-01`):
@@ -32,20 +32,20 @@ Si deseas habilitar también `vw_alertas_cobro` en Neon:
 
 ---
 
-## 3. Tarea 31 — Tablero Ejecutivo en Power BI (`datos/CajaClara.pbip`)
+## 3. Tarea 31 — Tablero Ejecutivo en Power BI (`datos/Dashboard/CajaClara.pbip`)
 
-El proyecto [CajaClara.pbip](file:///c:/Users/Asus/Documents/GitHub/td_cajaclara/datos/CajaClara.pbip) quedó armado con:
+El proyecto [CajaClara.pbip](../../Dashboard/CajaClara.pbip) incluye:
 - **Modelo semántico (`CajaClara.SemanticModel`):**
-  - Relaciones de fecha configuradas entre `Calendario[Date]` y `venta[fecha]` (activa), `cuenta_por_cobrar[fecha_pago]` (inactiva) y `gastos_insumo[fecha]` (inactiva).
-  - Ordenamiento de `Calendario[Mes]` por `Calendario[Mes Num]` y formatos monetarios (`$#,##0`) y porcentuales aplicados en columnas y medidas (sin sufijos `CLP`).
-  - **23 medidas DAX en `_Medidas`** (sin sufijo `CLP` en los nombres, siguiendo tu estándar).
+  - Relaciones de fecha entre `Calendario[Date]` y `venta[fecha]` (activa), `cuenta_por_cobrar[fecha_pago]` (inactiva) y `gastos_insumo[fecha]` (inactiva).
+  - Ordenamiento de `Calendario[Mes]` por `Calendario[Mes Num]`, fechas cortas (`dd-MM-yyyy`), columna de urgencia `Tramo Cobranza` y formatos monetarios en CLP (`$#,##0`, sin decimales).
+  - Medidas DAX centralizadas en `_Medidas` (ventas, márgenes, flujo de caja real, morosidad reactiva y ranking `Top 10 Deudores`).
 - **Reporte de 4 páginas (`CajaClara.Report`, lienzo `1920x1080`):**
-  1. **1. Resumen y Sustentabilidad**: 6 tarjetas KPI ejecutivas, barras horizontales de Ventas y Margen por categoría (`producto`), gráfico combinado anual de Margen + Total Fiado vs Gastos Insumo (`Período de datos = "2010–2020 (Datos completos)"`).
-  2. **2. Flujo de Caja Mensual**: segmentadores de `Año`, `Período de datos` y `Mes`, 5 tarjetas KPI de caja (`Ingresos Efectivamente Cobrados`, `Ingresos Contado`, `Cobros Fiado Recibidos`, `Gastos Insumo`, `Flujo de Caja Neto`), serie mensual Facturado vs Cobrado y columna mensual de Flujo Neto.
-  3. **3. Ranking de Productos**: segmentadores de `categoria`, `clasificacion_desempeno` y `alerta_escala_etapa2`, gráfico de dispersión `ventas` vs `margen` (tamaño por `unidades_vendidas`, filtrando anomalías de escala `alerta_escala_etapa2 = FALSE`), resumen de cuadrantes y tabla de ranking ordenado por `rank_ventas`.
-  4. **4. Cobranza, Morosidad y Alertas**: 6 tarjetas KPI de cartera (`Morosidad Activa %`, `Cartera Abierta Actual`, `Cartera Vencida Actual`, `Cartera Por Vencer`, `Cuentas Abiertas`, `Cuentas Vencidas`), tabla de 3 escenarios (`vw_indicador_morosidad`), top clientes deudores (`cuentas_abiertas > 0`) y tabla operativa de alertas/cobranza ordenada por mayor atraso actual.
+  1. **1. Resumen y Sustentabilidad**: 6 tarjetas KPI ejecutivas, barras horizontales de Ventas y Margen por categoría (`producto`), gráfico anual de Margen + Total Fiado vs. Gastos Insumo y tabla anual filtrada al período completo (`2010–2020`).
+  2. **2. Flujo de Caja**: selector dinámico de gráficos (`Mostrar gráfico`) más segmentadores de `Año`, `Período de datos` y `Mes`, 5 tarjetas KPI de liquidez real, flujo neto con desglose automático a 12 meses al filtrar un año, curva estacional `Ene–Dic` y comparativa Contado vs. Fiado.
+  3. **3. Ranking de Productos**: segmentadores de `Categoría`, `Clasificación` y `Alerta escala`, matriz de dispersión `Ventas vs. Margen` (excluyendo las 13 alertas de escala), resumen de cuadrantes y tabla detallada con `Margen` y `Margen %`.
+  4. **4. Cobranza y Alertas**: filtros escalables de `Estado de cuenta` (`VENCIDA`/`PENDIENTE`), `Urgencia / Tramo de atraso` y `Buscar cliente deudor` (buscador de texto filtrado solo a deudores activos), 6 tarjetas KPI exactas al peso, tabla de 3 escenarios de morosidad, gráfico dinámico `Top 10 Deudores` y tablas operativas de facturas y prioridad de cobro.
 
-### Pasos finales de verificación en Power BI Desktop
-1. Abre `datos/CajaClara.pbip` (al abrirlo por primera vez después de editar JSON/TMDL, Power BI cargará el modelo actualizado).
-2. Haz clic en **Actualizar** si pide credenciales/caché de Neon y revisa que todas las visuales de las 4 páginas muestren datos sin errores.
-3. Si deseas actualizar tu respaldo binario `.pbix`, usa **Archivo -> Guardar como -> Caja Clara (.pbix)** (y recuerda mantener los `.pbix` fuera de repositorios públicos si contienen datos del negocio).
+### Cómo abrir y actualizar el tablero en Power BI Desktop
+1. Abre `datos/Dashboard/CajaClara.pbip` en Power BI Desktop.
+2. Haz clic en **Inicio -> Actualizar** si necesitas refrescar los datos desde Neon PostgreSQL (con el usuario de solo lectura `cajaclara_lectura_bi`) y verifica que las 4 páginas carguen sin errores.
+3. Si quieres guardar una copia en formato binario `.pbix` para compartir, usa **Archivo -> Guardar como -> Caja Clara (.pbix)** (manteniendo siempre los `.pbix` fuera de repositorios públicos).

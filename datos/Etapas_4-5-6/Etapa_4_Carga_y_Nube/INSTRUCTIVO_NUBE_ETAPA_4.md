@@ -1,6 +1,6 @@
 # Instructivo de Producción — Etapa 4: Subir la Base a la Nube, Accesos y Respaldos (Tareas 20 y 21)
 
-> **Alcance:** Guía paso a paso sin programación para desplegar el modelo relacional validado de **Caja Clara** en la nube, habilitar el acceso seguro para todo el equipo (Datos, Backend Python/Django y BI) y configurar respaldos automatizados como prototipo de producción.
+> **Alcance:** Guía práctica paso a paso para desplegar la base relacional de **Caja Clara** en la nube, dar acceso seguro al equipo (Datos, Backend Python/Django y BI) y dejar configurados los respaldos automáticos.
 
 ---
 
@@ -150,7 +150,7 @@ Se incluye el script `respaldo_postgres.ps1`, que genera archivos binarios compr
    - **Programa o script:** `powershell.exe`
    - **Agregar argumentos:**
      ```text
-     -NoProfile -ExecutionPolicy Bypass -Command "$env:DATABASE_URL='postgresql://cajaclara_lectura_bi:CLAVE@ep-xxxx.neon.tech/neondb?sslmode=require'; & 'C:\Users\Asus\Documents\GitHub\td_cajaclara\datos\Etapas_4-5-6\Etapa_4_Carga_y_Nube\respaldo_postgres.ps1'"
+     -NoProfile -ExecutionPolicy Bypass -Command "$env:DATABASE_URL='postgresql://cajaclara_lectura_bi:CLAVE@ep-xxxx.neon.tech/neondb?sslmode=require'; & '<RUTA_LOCAL_REPO>\datos\Etapas_4-5-6\Etapa_4_Carga_y_Nube\respaldo_postgres.ps1'"
      ```
 3. Prueba manualmente ejecutando la tarea una vez desde el Programador de Tareas y verifica que aparezca el archivo `cajaclara_backup_YYYYMMDD_HHMMSS.dump` dentro de `backups/`.
 4. *(Opcional recomendado para equipos remotos)*: Si deseas respaldos automáticos en la nube sin depender de un PC encendido, configura un workflow en **GitHub Actions** con `schedule: cron: '0 6 * * *'`, guardando `NEON_DATABASE_URL` como GitHub Secret y subiendo el `.dump` como *Artifact* con retención de 30 días.

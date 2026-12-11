@@ -1,6 +1,6 @@
 # Instructivo de Selección de Herramienta y Prototipo BI — Etapa 5 (Análisis y Métricas)
 
-> **Propósito:** Justificar la elección de la herramienta de análisis/visualización antes de construir las métricas de negocio (Tareas 22 a 28) y entregar la guía paso a paso (sin programación) para replicar todo el análisis en un prototipo de producción conectado a **Neon PostgreSQL**.
+> **Propósito:** Resumen de por qué elegimos Power BI Desktop + Vistas SQL antes de construir las métricas de negocio (Tareas 22 a 28) y guía práctica para conectar el tablero a **Neon PostgreSQL** y replicar todo el análisis.
 
 ---
 
